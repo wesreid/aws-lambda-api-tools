@@ -6,7 +6,8 @@
 import * as Joi from 'joi';
 import { buildOpenApiDocument } from '../lib/openapi-document-generator';
 import { toOpenApi31Schema } from '../lib/openapi-31';
-import type { RouteConfig, RouteModule } from '../lib/types-and-interfaces';
+import type { RouteConfig } from '../lib/types-and-interfaces';
+import type { BareRouteModule } from './bare-route-module';
 
 describe('toOpenApi31Schema', () => {
   it('turns nullable into a null type, and keeps everything else', () => {
@@ -69,7 +70,7 @@ describe('buildOpenApiDocument with openApiVersion 3.1', () => {
       },
     ],
   };
-  const modules: Record<string, RouteModule> = {
+  const modules: Record<string, BareRouteModule> = {
     'src/routes/notes/update-note': {
       routeChain: [],
       routeSchema: {

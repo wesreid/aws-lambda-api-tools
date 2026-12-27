@@ -1,3 +1,4 @@
+import { schemaValidationMiddleware } from './middlewares/route-module-schema-validation-middleware';
 import { APIGatewayProxyEvent, APIGatewayProxyEventV2 } from 'aws-lambda';
 import {
   RouteArguments,
@@ -22,6 +23,6 @@ const handler = async (input: RouteArguments): Promise<any> => {
 };
 
 export const lambdaRouteProxyPathNotFound: RouteModule = {
-  routeChain: [handler],
+  routeChain: [schemaValidationMiddleware({}), handler],
   routeSchema: {},
 };

@@ -137,6 +137,36 @@ export type RouteConfig = {
    * Without it, an error's body is its message, as before.
    */
   errorBody?: (failure: ErrorBodyInput) => unknown;
+  /**
+   * Run every route's `routeSchema` by default. A route whose chain has no
+   * `schemaValidationMiddleware` gets it just before its handler; one that has it is not
+   * validated twice. Without this setting a chain runs exactly as written.
+   */
+  inputValidation?: InputValidationConfig;
+};
+
+export type InputValidationConfig = {
+  /**
+   * The `handlerPath`s that only report. Their requests are neither refused nor changed,
+   * so an existing API can see what enforcing would do before it does it.
+   */
+  logOnly?: ReadonlySet<string>;
+  /** Told about each request to a `logOnly` route that enforcing would affect. Default: one log line. */
+  report?: (report: { handlerPath: string; findings: InputValidationFinding[] }) => void;
+};
+
+/** One effect of enforcing a schema on a request. It names the field, never its value. */
+export type InputValidationFinding = {
+  part: 'params' | 'query' | 'body';
+  /** The field's path. An array index is `[]`; a name that could itself be data is `(unnamed)`. */
+  field: string;
+  /**
+   * `refused`: the request would get a 400. `changed`: the handler would get a different
+   * value. `dropped`: the schema does not describe this part, so the handler would not get it.
+   */
+  effect: 'refused' | 'changed' | 'dropped';
+  /** Joi's rule (`any.required`), or `converted`, `default`, `removed`, `undeclared`. */
+  code: string;
 };
 
 /** What `RouteConfig.errorBody` is given for one error response. */
@@ -238,8 +268,38 @@ export interface RouteResponse<T> extends BaseRouteResponse<T> {
 export type MiddlewareSchemaInputFunction = (input: RouteSchema) => RouteArguments;
 export type MiddlewareArgumentsInputFunction = (input: RouteArguments) => any;
 export type MiddlewareChain = Array<MiddlewareArgumentsInputFunction>;
+
+declare const validatesSchema: unique symbol;
+/**
+ * What `schemaValidationMiddleware(routeSchema)` returns. Nothing else has this type, so a
+ * chain can be required to contain it.
+ */
+export type SchemaValidationMiddleware = ((input: RouteArguments) => RouteArguments) & {
+  readonly [validatesSchema]: true;
+};
+
+type Step = MiddlewareArgumentsInputFunction;
+/**
+ * A chain that runs the route's schema: `schemaValidationMiddleware(routeSchema)` is in it,
+ * somewhere before the handler, which is last. (TypeScript allows one open-ended part in a
+ * list, so what may follow the validation is spelled out, up to eight steps.)
+ */
+export type ValidatedRouteChain =
+  | [...Step[], SchemaValidationMiddleware, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step, Step, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step, Step, Step, Step, Step]
+  | [...Step[], SchemaValidationMiddleware, Step, Step, Step, Step, Step, Step, Step, Step];
+
+/**
+ * A route. It does not compile unless its chain runs its schema. End the module with
+ * `satisfies RouteModule`: `as RouteModule` turns part of that check off.
+ */
 export type RouteModule = {
-  routeChain: MiddlewareChain;
+  routeChain: ValidatedRouteChain;
   routeSchema: RouteSchema;
 };
 

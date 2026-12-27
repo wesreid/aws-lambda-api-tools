@@ -3,7 +3,8 @@ import { AddressInfo } from "net";
 import { lambdaRouteProxyEntryHandler } from "../lib/lambda-route-proxy-entry-handler";
 import { createDevServer } from "../lib/dev-server";
 import { CustomError } from "../lib/custom-error";
-import type { ErrorBodyInput, RouteConfig, RouteModule } from "../lib/types-and-interfaces";
+import type { ErrorBodyInput, RouteConfig } from "../lib/types-and-interfaces";
+import type { BareRouteModule } from "./bare-route-module";
 
 /**
  * Every error the library answers with carries the body the product declares.
@@ -29,7 +30,7 @@ const errorBody = (failure: ErrorBodyInput) => {
   return { error: { code, message: failure.message } };
 };
 
-const MODULES: Record<string, RouteModule> = {
+const MODULES: Record<string, BareRouteModule> = {
   "orders/place-order": {
     routeSchema: {},
     routeChain: [
@@ -176,7 +177,7 @@ describe("createDevServer with errorBody", () => {
   let port: number;
 
   beforeAll(async () => {
-    server = createDevServer({ port: 0, routeConfig: { routes: ROUTES, errorBody }, routeModules: MODULES });
+    server = createDevServer({ port: 0, routeConfig: { routes: ROUTES, errorBody }, routeModules: MODULES as any });
     await new Promise<void>((resolve) => server.once("listening", () => resolve()));
     port = (server.address() as AddressInfo).port;
   });

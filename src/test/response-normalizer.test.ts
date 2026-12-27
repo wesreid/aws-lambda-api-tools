@@ -2,7 +2,7 @@ import {
   finalizeApiGatewayResponse,
   lambdaRouteProxyEntryHandler,
 } from "../lib/lambda-route-proxy-entry-handler";
-import type { RouteModule } from "../lib/types-and-interfaces";
+import type { BareRouteModule } from "./bare-route-module";
 
 /**
  * The response path every consumer touches, and the one place where the
@@ -210,7 +210,7 @@ describe("finalizeApiGatewayResponse", () => {
  * rawPath routing.
  */
 describe("lambdaRouteProxyEntryHandler — envelope handling per resolution mode", () => {
-  const echoModule: RouteModule = {
+  const echoModule: BareRouteModule = {
     routeChain: [
       async () => ({
         statusCode: 200,

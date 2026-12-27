@@ -8,11 +8,13 @@ import {
   RouteConfig,
   ConfigRouteEntry,
   ErrorBodyInput,
+  InputValidationConfig,
   RouteArguments,
   RouteModule,
   SecurityConfig,
 } from "./types-and-interfaces";
 import { authorizeRoute } from "./authorization-helper";
+import { withInputValidation } from "./input-validation";
 import {
   loadSecurityConfig,
   generateCorsHeaders,
@@ -81,10 +83,22 @@ export const getRouteModule = (
       (k: string) => routeEntry.handlerPath.endsWith(k)
     );
     // routeModule = availableRouteModules[routeEntry.handlerPath.split('/').reverse()[0]];
-    routeModule = availableRouteModules[matchingRouteModuleMapKey!];
+    routeModule = validated(config, routeEntry.handlerPath, availableRouteModules[matchingRouteModuleMapKey!]);
   }
   return routeModule;
 };
+
+/** Each module once per config: its chain is built on the route's first request, not on every one. */
+const validatedModules = new WeakMap<InputValidationConfig, WeakMap<object, RouteModule>>();
+
+function validated(config: RouteConfig, handlerPath: string, routeModule: any): any {
+  const setting = config.inputValidation;
+  if (!setting || !routeModule) return routeModule;
+  let modules = validatedModules.get(setting);
+  if (!modules) validatedModules.set(setting, (modules = new WeakMap()));
+  if (!modules.has(routeModule)) modules.set(routeModule, withInputValidation(routeModule, handlerPath, setting));
+  return modules.get(routeModule);
+}
 
 interface RouteEvent {
   routeKey: string;

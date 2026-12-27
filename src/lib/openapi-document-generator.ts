@@ -1,6 +1,6 @@
 import type { ComponentsSchema } from 'joi-to-swagger';
 import { generateRouteSwaggerSpec, SwaggerGeneratorOptions } from './swagger-route-specification-generator';
-import type { RouteConfig, RouteModule, SecuritySchemeObject } from './types-and-interfaces';
+import type { MiddlewareChain, RouteConfig, RouteModule, SecuritySchemeObject } from './types-and-interfaces';
 import { toOpenApi31Operation, toOpenApi31Schema } from './openapi-31';
 
 type Operation = ReturnType<typeof generateRouteSwaggerSpec>['path'];
@@ -32,7 +32,7 @@ export type BuildOpenApiDocumentOptions = Pick<SwaggerGeneratorOptions, 'groupBy
  */
 export function buildOpenApiDocument(
   config: RouteConfig,
-  loadRouteModule: (handlerPath: string) => RouteModule,
+  loadRouteModule: (handlerPath: string) => Pick<RouteModule, 'routeSchema'> & { routeChain: MiddlewareChain },
   options: BuildOpenApiDocumentOptions = {},
 ): RouteOpenApiDocument {
   const { routesBaseUrlPath } = config;

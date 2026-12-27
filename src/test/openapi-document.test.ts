@@ -8,7 +8,8 @@
 import * as Joi from 'joi';
 import { buildOpenApiDocument } from '../lib/openapi-document-generator';
 import { declareSecurity, securityOfChain } from '../lib/openapi-security';
-import type { ConfigRouteEntry, RouteArguments, RouteConfig, RouteModule } from '../lib/types-and-interfaces';
+import type { ConfigRouteEntry, RouteArguments, RouteConfig } from '../lib/types-and-interfaces';
+import type { BareRouteModule } from './bare-route-module';
 
 // ---------------------------------------------------------------------------
 // A fixture product: its own schemes, its own auth and permission middleware.
@@ -42,7 +43,7 @@ function requirePermission(...permissions: string[]) {
 
 const undeclaredLogging = async (args: RouteArguments) => args;
 
-const MODULES: Record<string, RouteModule> = {
+const MODULES: Record<string, BareRouteModule> = {
   'src/routes/orders/list-orders': {
     routeSchema: { query: { symbol: Joi.string().optional() } },
     routeChain: [requireUserOrKey, requirePermission('orders:read'), undeclaredLogging],
@@ -118,7 +119,7 @@ function fixtureConfig(overrides: Partial<RouteConfig> = {}): RouteConfig {
   };
 }
 
-const loadModule = (handlerPath: string): RouteModule => {
+const loadModule = (handlerPath: string): BareRouteModule => {
   const mod = MODULES[handlerPath];
   if (!mod) throw new Error(`fixture has no module ${handlerPath}`);
   return mod;

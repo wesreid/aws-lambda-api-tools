@@ -1,5 +1,6 @@
 import { lambdaRouteProxyEntryHandler } from "../lib/lambda-route-proxy-entry-handler";
-import type { RouteConfig, RouteModule } from "../lib/types-and-interfaces";
+import type { RouteConfig } from "../lib/types-and-interfaces";
+import type { BareRouteModule } from "./bare-route-module";
 
 /**
  * End-to-end check on the entry handler itself.
@@ -14,7 +15,7 @@ const FAKE_JWT =
 const SECRET_IN_BODY = "hunter2-should-never-appear";
 const TOKEN_IN_QUERY = "signed.hmac.should.never.appear";
 
-const routeModule: RouteModule = {
+const routeModule: BareRouteModule = {
   routeChain: [async () => ({ ok: true })],
   // Required by RouteModule. Empty is fine here: this suite exercises logging, and
   // no validation middleware is in the chain.
