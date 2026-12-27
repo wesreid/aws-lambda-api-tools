@@ -9,7 +9,8 @@
 import * as Joi from 'joi';
 import { buildOpenApiDocument } from '../lib/openapi-document-generator';
 import { generateRouteSwaggerSpec } from '../lib/swagger-route-specification-generator';
-import type { ConfigRouteEntry, RouteConfig, RouteModule } from '../lib/types-and-interfaces';
+import type { ConfigRouteEntry, RouteConfig } from '../lib/types-and-interfaces';
+import type { BareRouteModule } from './bare-route-module';
 
 const ErrorBody = Joi.object({
   error: Joi.object({
@@ -31,7 +32,7 @@ const PlaceOrderRequest = Joi.object({
   .required()
   .meta({ className: 'PlaceOrderRequest' });
 
-const MODULES: Record<string, RouteModule> = {
+const MODULES: Record<string, BareRouteModule> = {
   'src/routes/orders/place-order': {
     routeSchema: {
       requestBody: PlaceOrderRequest,
@@ -77,7 +78,7 @@ const CONFIG: RouteConfig = {
   ],
 };
 
-const loadModule = (handlerPath: string): RouteModule => {
+const loadModule = (handlerPath: string): BareRouteModule => {
   const mod = MODULES[handlerPath];
   if (!mod) throw new Error(`fixture has no module ${handlerPath}`);
   return mod;
@@ -158,7 +159,7 @@ describe('declared responses', () => {
   });
 
   it('writes every declared response in 3.1 dialect when asked', () => {
-    const nullableModules: Record<string, RouteModule> = {
+    const nullableModules: Record<string, BareRouteModule> = {
       'src/routes/things/post-thing': {
         routeSchema: {
           responses: {

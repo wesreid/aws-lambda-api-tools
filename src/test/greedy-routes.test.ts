@@ -5,7 +5,8 @@ import {
   urlGroupOf,
 } from "../lib/greedy-routes";
 import { lambdaRouteProxyEntryHandler } from "../lib/lambda-route-proxy-entry-handler";
-import type { ConfigRouteEntry, RouteConfig, RouteModule } from "../lib/types-and-interfaces";
+import type { ConfigRouteEntry, RouteConfig } from "../lib/types-and-interfaces";
+import type { BareRouteModule } from "./bare-route-module";
 
 function route(
   method: ConfigRouteEntry["method"],
@@ -148,7 +149,7 @@ describe("findMisroutedRoutes", () => {
 // ---------------------------------------------------------------------------
 describe("lambdaRouteProxyEntryHandler — CORS preflight in rawPath mode", () => {
   const calls: string[] = [];
-  const module = (name: string): RouteModule => ({
+  const module = (name: string): BareRouteModule => ({
     routeChain: [
       async () => {
         calls.push(name);

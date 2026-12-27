@@ -125,7 +125,7 @@ const handler = async (args: RouteArguments) => {
 export default {
   routeChain: [jwtValidationMiddleware, schemaValidationMiddleware(routeSchema), handler],
   routeSchema,
-} as RouteModule;
+} satisfies RouteModule;
 ```
 
 ### 3. Register Route Modules
@@ -357,7 +357,7 @@ export const requirePermission = (...permissions: string[]) =>
   declareSecurity(async (args) => { /* ... */ return args; }, { requires: permissions });
 
 // Route module
-export default { routeSchema, routeChain: [requireUserOrKey, requirePermission('orders:write')] };
+export default { routeSchema, routeChain: [requireUserOrKey, requirePermission('orders:write'), schemaValidationMiddleware(routeSchema), handler] } satisfies RouteModule;
 ```
 
 `generate-oas` then emits, on that operation:
@@ -460,17 +460,20 @@ expect(findMisroutedRoutes(routeConfig.routes)).toEqual([]);
 import { jwtValidationMiddleware } from 'aws-lambda-api-tools';
 
 export default {
-  routeChain: [jwtValidationMiddleware, handler],
+  routeChain: [jwtValidationMiddleware, schemaValidationMiddleware(routeSchema), handler],
   routeSchema,
-} as RouteModule;
+} satisfies RouteModule;
 ```
 
 Validates the `Authorization: Bearer <token>` header. Decoded claims are available on `args.routeData`.
 
 #### Schema Validation
 
+A `routeSchema` checks nothing by itself: it feeds the API docs and the generated client.
+Joi runs when `schemaValidationMiddleware(routeSchema)` is in the chain.
+
 ```typescript
-import { schemaValidationMiddleware } from 'aws-lambda-api-tools';
+import { RouteModule, RouteSchema, schemaValidationMiddleware } from 'aws-lambda-api-tools';
 
 const routeSchema: RouteSchema = {
   params: { userId: Joi.string().uuid().required() },
@@ -480,10 +483,39 @@ const routeSchema: RouteSchema = {
 };
 
 export default {
-  routeChain: [schemaValidationMiddleware(routeSchema), handler],
+  routeChain: [auth, schemaValidationMiddleware(routeSchema), handler],
   routeSchema,
-} as RouteModule;
+} satisfies RouteModule;
 ```
+
+**A route module without it does not compile** (0.2.0). The step can be anywhere before the
+handler, which is last. End the module with `satisfies RouteModule`: `as RouteModule` stops
+the compiler from seeing a chain built from a plain array. A function that builds chains
+returns `ValidatedRouteChain`.
+
+**Run every schema by default.** The compiler cannot stop a cast to `any`, so the entry
+handler can add the step too, just before the handler. It is off until you set it:
+
+```typescript
+export const routeConfig: RouteConfig = {
+  routes,
+  inputValidation: {
+    // Routes that only report, while you check what enforcing would do to real requests.
+    logOnly: new Set(['src/routes/users/create-user']),
+    report: ({ handlerPath, findings }) => logger.info({ handlerPath, findings }),
+  },
+};
+```
+
+A `logOnly` route refuses and changes nothing. Its report says which fields enforcing would
+refuse, change (`"10"` to `10`, a default) or drop (the schema does not describe them), by
+field name and rule only, never a value. If your product wraps its chains itself, call
+`withInputValidation(routeModule, handlerPath, config)` before wrapping.
+
+##### Upgrading to 0.2.0
+
+`RouteModule` is stricter: a chain without `schemaValidationMiddleware` stops compiling.
+Nothing changes at run time unless you set `inputValidation`.
 
 ### Response Header Helpers
 

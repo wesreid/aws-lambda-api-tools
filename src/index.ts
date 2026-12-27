@@ -15,6 +15,10 @@ export type {
   RouteSchema,
   RouteResponseSchema,
   ErrorBodyInput,
+  InputValidationConfig,
+  InputValidationFinding,
+  SchemaValidationMiddleware,
+  ValidatedRouteChain,
   ConfigRouteEntry,
   RouteConfig,
   OpenApiConfig,
@@ -53,7 +57,9 @@ export {
 
 export { lambdaRouteProxyPathNotFound } from "./lib/lambda-route-proxy-path-not-found";
 
-export { schemaValidationMiddleware } from "./lib/middlewares/route-module-schema-validation-middleware";
+export { schemaValidationMiddleware, validatedSchemaOf } from "./lib/middlewares/route-module-schema-validation-middleware";
+
+export { withInputValidation, inputFindings } from "./lib/input-validation";
 
 export { jwtValidationMiddleware } from "./lib/middlewares/route-module-jwt-validation-middleware";
 

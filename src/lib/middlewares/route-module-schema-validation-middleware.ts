@@ -1,6 +1,25 @@
 import joi from 'joi';
-import { RouteArguments, RouteSchema } from '../types-and-interfaces';
+import { RouteArguments, RouteSchema, SchemaValidationMiddleware } from '../types-and-interfaces';
 import { CustomError } from '../custom-error';
+
+/**
+ * Marks a function as the step that runs a route's Joi schema, and holds that schema.
+ * `Symbol.for`, so a second copy of this package in a bundle still recognises it.
+ */
+const VALIDATES = Symbol.for("aws-lambda-api-tools.schemaValidation");
+
+function markSchemaValidation(
+  fn: (args: RouteArguments) => RouteArguments,
+  routeSchema: RouteSchema
+): SchemaValidationMiddleware {
+  Object.defineProperty(fn, VALIDATES, { value: routeSchema });
+  return fn as SchemaValidationMiddleware;
+}
+
+/** The schema a step validates, or undefined when the step is not a schema validation. */
+export function validatedSchemaOf(step: unknown): RouteSchema | undefined {
+  return typeof step === "function" ? (step as any)[VALIDATES] : undefined;
+}
 
 /**
  * Validate a request's params, query and body against the route's schema, and
@@ -10,7 +29,7 @@ import { CustomError } from '../custom-error';
  * (which carries the raw event, so the caller's Authorization header), each schema,
  * and the body twice, on every request. A rejection's reasons are in the 400 itself.
  */
-export const schemaValidationMiddleware = (routeSchema: RouteSchema) => (incomingData: RouteArguments): RouteArguments => {
+export const schemaValidationMiddleware = (routeSchema: RouteSchema): SchemaValidationMiddleware => markSchemaValidation((incomingData) => {
   let { params, body, query, ...rest } = incomingData;
   params = params || {};
   body = body || {};
@@ -56,6 +75,6 @@ export const schemaValidationMiddleware = (routeSchema: RouteSchema) => (incomin
       ...rest,
     };
   }
-};
+}, routeSchema);
 
 export default schemaValidationMiddleware;

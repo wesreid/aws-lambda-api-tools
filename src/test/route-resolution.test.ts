@@ -1,6 +1,7 @@
 import { getRouteConfigByPath, lambdaRouteProxyEntryHandler } from "../lib/lambda-route-proxy-entry-handler";
 import { CustomError } from "../lib/custom-error";
-import type { ConfigRouteEntry, RouteConfig, RouteModule } from "../lib/types-and-interfaces";
+import type { ConfigRouteEntry, RouteConfig } from "../lib/types-and-interfaces";
+import type { BareRouteModule } from "./bare-route-module";
 
 // ---------------------------------------------------------------------------
 // Test route table — self-contained, mirrors real nova-api patterns
@@ -311,7 +312,7 @@ describe("getRouteConfigByPath — query string stripping", () => {
 // 8. v2 rawPath mode — greedy routeKey resolved via rawPath
 // ---------------------------------------------------------------------------
 describe("lambdaRouteProxyEntryHandler — v2 rawPath mode", () => {
-  const routeModule: RouteModule = {
+  const routeModule: BareRouteModule = {
     routeChain: [async () => ({ status: "ok" })],
     routeSchema: {},
   };
@@ -326,7 +327,7 @@ describe("lambdaRouteProxyEntryHandler — v2 rawPath mode", () => {
     logging: { requestSummary: false },
   };
 
-  const availableRouteModules: Record<string, RouteModule> = {
+  const availableRouteModules: Record<string, BareRouteModule> = {
     "campaigns/get-campaign": routeModule,
     "health/get-health": routeModule,
   };
@@ -385,7 +386,7 @@ describe("lambdaRouteProxyEntryHandler — v2 rawPath mode", () => {
 
   it("extracts params from rawPath correctly", async () => {
     // Use a route module that echoes back the params
-    const echoModule: RouteModule = {
+    const echoModule: BareRouteModule = {
       routeChain: [async (args: any) => ({ params: args.params })],
       routeSchema: {},
     };
@@ -403,7 +404,7 @@ describe("lambdaRouteProxyEntryHandler — v2 rawPath mode", () => {
 // 9. Backward compatibility — v2 without useRawPath still uses routeKey
 // ---------------------------------------------------------------------------
 describe("lambdaRouteProxyEntryHandler — v2 routeKey backward compat", () => {
-  const routeModule: RouteModule = {
+  const routeModule: BareRouteModule = {
     routeChain: [async () => ({ compat: true })],
     routeSchema: {},
   };
